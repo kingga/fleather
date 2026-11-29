@@ -22,6 +22,9 @@ typedef TextSelectionChangedHandler = void Function(
 // moving the floating cursor.
 const EdgeInsets _kFloatingCursorAddedMargin = EdgeInsets.fromLTRB(4, 4, 4, 5);
 
+// How far beyond the visible area lines are described to screen readers.
+const double _kSemanticsCacheExtent = 250;
+
 // The additional size on the x and y axis with which to expand the prototype
 // cursor to render the floating cursor in pixels.
 const EdgeInsets _kFloatingCaretSizeIncrease =
@@ -195,10 +198,15 @@ class RenderEditor extends RenderEditableContainerBox
 
   set offset(ViewportOffset value) {
     if (_offset == value) return;
-    if (attached) _offset.removeListener(markNeedsPaint);
+    if (attached) _offset.removeListener(_didScroll);
     _offset = value;
-    if (attached) _offset.addListener(markNeedsPaint);
+    if (attached) _offset.addListener(_didScroll);
     markNeedsLayout();
+  }
+
+  void _didScroll() {
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
   }
 
   double _maxScrollExtent = 0;
@@ -628,7 +636,7 @@ class RenderEditor extends RenderEditableContainerBox
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _offset.addListener(markNeedsPaint);
+    _offset.addListener(_didScroll);
   }
 
   final LayerHandle<ClipRectLayer> _clipRectLayer =
@@ -666,8 +674,57 @@ class RenderEditor extends RenderEditableContainerBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    final Offset effectivePosition = position - paintOffset;
-    return defaultHitTestChildren(result, position: effectivePosition);
+    return result.addWithPaintOffset(
+      offset: paintOffset,
+      position: position,
+      hitTest: (result, position) =>
+          defaultHitTestChildren(result, position: position),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    transform.translateByDouble(paintOffset.dx, paintOffset.dy, 0, 1);
+    super.applyPaintTransform(child, transform);
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      _hasVisualOverflow ? Offset.zero & size : null;
+
+  // Lines just out of view stay known to screen readers, which can then move to
+  // them and ask for them to be shown.
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) => _hasVisualOverflow
+      ? Rect.fromLTRB(0, -_kSemanticsCacheExtent, size.width,
+          size.height + _kSemanticsCacheExtent)
+      : null;
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    if (descendant == null || descendant == this || _maxScrollExtent <= 0) {
+      super.showOnScreen(
+          descendant: descendant, rect: rect, duration: duration, curve: curve);
+      return;
+    }
+
+    final target = MatrixUtils.transformRect(
+        descendant.getTransformTo(this), rect ?? descendant.paintBounds);
+    // Bring the bottom into view, then the top, which wins when both don't fit.
+    var delta = math.max(0.0, target.bottom - size.height);
+    delta = math.min(delta, target.top);
+    final pixels =
+        (offset.pixels + delta).clamp(0.0, _maxScrollExtent).toDouble();
+    final shown = target.shift(Offset(0, offset.pixels - pixels));
+    if (pixels != offset.pixels) {
+      offset.moveTo(pixels, duration: duration, curve: curve);
+    }
+    super.showOnScreen(rect: shown, duration: duration, curve: curve);
   }
 
   void _paintHandleLayers(
