@@ -1317,6 +1317,24 @@ class RawEditorState extends EditorState
       return;
     }
 
+    // Plain text is inserted the way typed text is, so the line's style carries
+    // over and the autoformats receive it. Composing it as a delta does neither.
+    if (!data.hasDelta) {
+      controller.replaceText(
+          selection.start, selection.end - selection.start, data.plainText!,
+          selection: TextSelection.collapsed(
+              offset: selection.start + data.plainText!.length));
+      if (cause == SelectionChangedCause.toolbar) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            bringIntoView(textEditingValue.selection.extent);
+          }
+        });
+        hideToolbar();
+      }
+      return;
+    }
+
     Delta pasteDelta = Delta();
     pasteDelta.retain(selection.baseOffset);
     pasteDelta.delete(selection.extentOffset - selection.baseOffset);
