@@ -10,6 +10,7 @@ import 'cursor.dart';
 import 'editable_text_line.dart';
 import 'editor.dart';
 import 'link.dart';
+import 'marks.dart';
 import 'text_line.dart';
 import 'theme.dart';
 
@@ -66,7 +67,8 @@ class EditableTextBlock extends StatelessWidget {
     final theme = FleatherTheme.of(context)!;
     final count = node.children.length;
     final lineNodes = node.children.toList().cast<LineNode>();
-    final leadingWidgets = _buildLeading(theme, lineNodes);
+    final marks = FleatherMarks.maybeOf(context);
+    final leadingWidgets = _buildLeading(theme, lineNodes, marks);
     final children = <Widget>[];
     var index = 0;
     for (final line in lineNodes) {
@@ -77,7 +79,7 @@ class EditableTextBlock extends StatelessWidget {
           node: line,
           spacing: _getSpacingForLine(line, index, count, theme),
           leading: leadingWidgets?[index],
-          indentWidth: _getIndentWidth(line),
+          indentWidth: _getIndentWidth(line, marks),
           devicePixelRatio: MediaQuery.of(context).devicePixelRatio,
           body: TextLine(
             node: line,
@@ -102,25 +104,33 @@ class EditableTextBlock extends StatelessWidget {
   }
 
   List<Widget>? _buildLeading(
-      FleatherThemeData theme, List<LineNode> children) {
+      FleatherThemeData theme, List<LineNode> children, FleatherMarks? marks) {
     final block = node.style.get(ParchmentAttribute.block);
     if (block == ParchmentAttribute.block.numberList) {
-      return _buildNumberPointsForNumberList(theme, children);
+      return _buildNumberPointsForNumberList(theme, children, marks);
     } else if (block == ParchmentAttribute.block.bulletList) {
+      if (marks != null) {
+        return children
+            .map((line) => marks
+                .bullet(line.style.get(ParchmentAttribute.indent)?.value ?? 0))
+            .toList();
+      }
       return _buildBulletPointForBulletList(theme, children);
     } else if (block == ParchmentAttribute.block.code) {
       return _buildNumberPointsForCodeBlock(theme, children);
     } else if (block == ParchmentAttribute.block.checkList) {
-      return _buildCheckboxForCheckList(theme, children);
+      return _buildCheckboxForCheckList(theme, children, marks);
     } else {
       return null;
     }
   }
 
-  List<Widget> _buildCheckboxForCheckList(
-          FleatherThemeData theme, List<LineNode> children) =>
+  List<Widget> _buildCheckboxForCheckList(FleatherThemeData theme,
+          List<LineNode> children, FleatherMarks? marks) =>
       children.map((node) {
         return _CheckboxPoint(
+          marks: marks,
+          text: node.toPlainText().trimRight(),
           value: node.style.containsSame(ParchmentAttribute.checked),
           enabled: !readOnly,
           onChanged: (checked) => _toggle(node, checked),
@@ -152,7 +162,7 @@ class EditableTextBlock extends StatelessWidget {
           .toList();
 
   List<Widget> _buildNumberPointsForNumberList(
-      FleatherThemeData theme, List<LineNode> children) {
+      FleatherThemeData theme, List<LineNode> children, FleatherMarks? marks) {
     final leadingWidgets = <Widget>[];
     final levelsIndexes = <int, int>{};
     int? lastLevel;
@@ -173,7 +183,7 @@ class EditableTextBlock extends StatelessWidget {
       leadingWidgets.add(_NumberPoint(
         number: currentIndex + 1,
         style: theme.lists.style,
-        width: 32.0,
+        width: marks?.width ?? 32.0,
         padding: 8.0,
         strutStyle: theme.strutStyle,
       ));
@@ -183,11 +193,17 @@ class EditableTextBlock extends StatelessWidget {
     return leadingWidgets;
   }
 
-  double _getIndentWidth(LineNode line) {
+  double _getIndentWidth(LineNode line, FleatherMarks? marks) {
     final block = node.style.get(ParchmentAttribute.block);
 
     final indentationLevel =
         line.style.get(ParchmentAttribute.indent)?.value ?? 0;
+    if (marks != null &&
+        (block == ParchmentAttribute.block.bulletList ||
+            block == ParchmentAttribute.block.numberList ||
+            block == ParchmentAttribute.block.checkList)) {
+      return marks.width + indentationLevel * marks.levelWidth;
+    }
     var extraIndent = indentationLevel * 16;
 
     if (block == ParchmentAttribute.block.quote) {
@@ -375,11 +391,15 @@ class _BulletPoint extends StatelessWidget {
 
 class _CheckboxPoint extends StatefulWidget {
   const _CheckboxPoint({
+    required this.marks,
+    required this.text,
     required this.value,
     required this.enabled,
     required this.onChanged,
   });
 
+  final FleatherMarks? marks;
+  final String text;
   final bool value;
   final bool enabled;
   final ValueChanged<bool> onChanged;
@@ -399,19 +419,27 @@ class _CheckboxPointState extends State<_CheckboxPoint> {
     }
   }
 
+  void _flip() {
+    widget.onChanged(!value);
+    setState(() => value = !value);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final marks = widget.marks;
+    if (marks != null) {
+      return marks.checkbox(
+        checked: value,
+        text: widget.text,
+        onToggle: widget.enabled ? _flip : null,
+      );
+    }
     return Container(
       alignment: AlignmentDirectional.topEnd,
       padding: const EdgeInsetsDirectional.only(top: 2.0, end: 12.0),
       child: FleatherCheckbox(
         value: value,
-        onChanged: widget.enabled
-            ? (_) {
-                widget.onChanged(!value);
-                setState(() => value = !value);
-              }
-            : null,
+        onChanged: widget.enabled ? (_) => _flip() : null,
       ),
     );
   }

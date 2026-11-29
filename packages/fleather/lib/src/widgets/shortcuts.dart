@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:parchment/parchment.dart';
 
 import 'editor.dart';
+import 'marks.dart';
 
 class FleatherShortcuts extends Shortcuts {
   FleatherShortcuts({super.key, required super.child})
@@ -108,6 +109,12 @@ class _AddRemoveIndentationAction extends ContextAction<Intent> {
     final style = editorState.controller.getSelectionStyle();
     final indentLevel = style.get(ParchmentAttribute.indent)?.value ?? 0;
     if (indentLevel == 0 && !addIndentation) {
+      return null;
+    }
+    // This shortcut indents no deeper than [FleatherMarks.maxIndent], if set.
+    final maxIndent =
+        context.getInheritedWidgetOfExactType<FleatherMarks>()?.maxIndent;
+    if (addIndentation && maxIndent != null && indentLevel >= maxIndent) {
       return null;
     }
     if (indentLevel == 1 && !addIndentation) {
