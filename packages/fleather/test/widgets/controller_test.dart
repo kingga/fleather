@@ -380,6 +380,28 @@ void main() {
         });
       });
 
+      test('history is unchanged when the throttle ends after an undo', () {
+        fakeAsync((async) {
+          final controller = FleatherController();
+          controller.replaceText(0, 0, 'Hello',
+              selection: const TextSelection.collapsed(offset: 5));
+          async.elapse(throttleDuration);
+          controller.replaceText(5, 0, ' world',
+              selection: const TextSelection.collapsed(offset: 11));
+          controller.undo();
+          async.elapse(throttleDuration);
+
+          expect(controller.canRedo, isTrue);
+          controller.undo();
+          expect(controller.document.toPlainText(), '\n');
+
+          controller.redo();
+          controller.redo();
+          expect(controller.document.toPlainText(), 'Hello world\n');
+          async.elapse(throttleDuration);
+        });
+      });
+
       test('undoes twice', () {
         fakeAsync((async) {
           controller.compose(Delta()..insert('Hello'));

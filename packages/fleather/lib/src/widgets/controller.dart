@@ -30,7 +30,9 @@ class FleatherController extends ChangeNotifier {
         _selection = const TextSelection.collapsed(offset: 0) {
     _throttledPush = _throttle(
       duration: throttleDuration,
-      function: _history.push,
+      // The document is read when the timer ends, as undo or redo may have
+      // changed it since the throttle was called.
+      function: (_) => _history.push(this.document.toDelta()),
     );
   }
 
@@ -347,7 +349,7 @@ class FleatherController extends ChangeNotifier {
     _history = HistoryStack.doc(document);
     _throttledPush = _throttle(
       duration: throttleDuration,
-      function: _history.push,
+      function: (_) => _history.push(document.toDelta()),
     );
     notifyListeners();
   }
