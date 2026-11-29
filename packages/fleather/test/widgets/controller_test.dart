@@ -341,6 +341,45 @@ void main() {
         });
       });
 
+      test('undo and redo take a change still waiting out the throttle', () {
+        fakeAsync((async) {
+          final controller = FleatherController();
+          controller.replaceText(0, 0, 'Hello',
+              selection: const TextSelection.collapsed(offset: 5));
+          async.elapse(throttleDuration);
+          controller.replaceText(5, 0, ' world',
+              selection: const TextSelection.collapsed(offset: 11));
+
+          controller.undo();
+          expect(controller.document.toPlainText(), 'Hello\n');
+
+          controller.redo();
+          expect(controller.document.toPlainText(), 'Hello world\n');
+          async.elapse(throttleDuration);
+        });
+      });
+
+      test('a change still waiting out the throttle replaces what was undone',
+          () {
+        fakeAsync((async) {
+          final controller = FleatherController();
+          controller.replaceText(0, 0, 'Hello',
+              selection: const TextSelection.collapsed(offset: 5));
+          async.elapse(throttleDuration);
+          controller.replaceText(5, 0, ' world',
+              selection: const TextSelection.collapsed(offset: 11));
+          async.elapse(throttleDuration);
+          controller.undo();
+          controller.replaceText(5, 0, '!',
+              selection: const TextSelection.collapsed(offset: 6));
+
+          controller.redo();
+          expect(controller.document.toPlainText(), 'Hello!\n');
+          expect(controller.canRedo, isFalse);
+          async.elapse(throttleDuration);
+        });
+      });
+
       test('undoes twice', () {
         fakeAsync((async) {
           controller.compose(Delta()..insert('Hello'));
