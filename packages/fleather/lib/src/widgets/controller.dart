@@ -368,13 +368,19 @@ extension HistoryHandler on FleatherController {
 
   /// Sets current document state to it's previous state, if any.
   void undo() {
+    _recordNow();
     _update(_history.undo());
   }
 
   /// Sets current document state to it's next state, if any.
   void redo() {
+    _recordNow();
     _update(_history.redo());
   }
+
+  // Records any change still waiting out the throttle. Otherwise undo and redo
+  // would apply an older change's delta to newer text.
+  void _recordNow() => _history.push(document.toDelta());
 
   void _update(Delta? changeDelta) {
     if (changeDelta == null || changeDelta.isEmpty) {
