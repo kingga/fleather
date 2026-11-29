@@ -705,6 +705,67 @@ void main() {
       await tester.pumpAndSettle(throttleDuration);
     });
 
+    testWidgets("Pasted plain text keeps the line's style", (tester) async {
+      prepareClipboard();
+      final editor = EditorSandBox(
+        tester: tester,
+        document: ParchmentDocument.fromJson([
+          {'insert': 'one'},
+          {
+            'insert': '\n',
+            'attributes': {'block': 'ul'}
+          },
+        ]),
+        autofocus: true,
+        clipboardManager: FleatherCustomClipboardManager(
+          getData: () =>
+              Future.value(FleatherClipboardData(plainText: 'two\nthree')),
+          setData: (_) => throw UnimplementedError(),
+        ),
+      );
+      await editor.pump();
+      await editor.updateSelection(base: 3, extent: 3);
+
+      await sendPasteIntent(tester);
+
+      expect(
+          editor.document.toDelta(),
+          Delta()
+            ..insert('onetwo')
+            ..insert('\n', {'block': 'ul'})
+            ..insert('three')
+            ..insert('\n', {'block': 'ul'}));
+      expect(editor.selection, const TextSelection.collapsed(offset: 12));
+
+      await tester.pumpAndSettle(throttleDuration);
+    });
+
+    testWidgets('Pasted plain text reaches the autoformats', (tester) async {
+      prepareClipboard();
+      final autoFormat = _RecordingAutoFormat();
+      final controller = FleatherController(
+          autoFormats: AutoFormats(autoFormats: [autoFormat]));
+      await tester.pumpWidget(MaterialApp(
+        home: Material(
+          child: FleatherField(
+            controller: controller,
+            autofocus: true,
+            clipboardManager: FleatherCustomClipboardManager(
+              getData: () =>
+                  Future.value(FleatherClipboardData(plainText: 'Test')),
+              setData: (_) => throw UnimplementedError(),
+            ),
+          ),
+        ),
+      ));
+
+      await sendPasteIntent(tester);
+
+      expect(autoFormat.inserted, ['Test']);
+
+      await tester.pumpAndSettle(throttleDuration);
+    });
+
     group('Text selection', () {
       testWidgets('disabled selection interaction disables associated gestures',
           (tester) async {
@@ -1808,6 +1869,17 @@ void main() {
       });
     });
   });
+}
+
+class _RecordingAutoFormat extends AutoFormat {
+  final inserted = <String>[];
+
+  @override
+  AutoFormatResult? apply(
+      ParchmentDocument document, int position, String data) {
+    inserted.add(data);
+    return null;
+  }
 }
 
 const clipboardText = 'copied text';
