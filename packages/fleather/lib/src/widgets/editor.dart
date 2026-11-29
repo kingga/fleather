@@ -1846,6 +1846,7 @@ class RawEditorState extends EditorState
               embedBuilder: widget.embedBuilder,
               linkActionPicker: _linkActionPicker,
               onLaunchUrl: widget.onLaunchUrl,
+              hasFocus: _hasFocus,
               textWidthBasis: widget.textWidthBasis,
             ),
             hasFocus: _hasFocus,
