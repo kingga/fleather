@@ -24,6 +24,8 @@ class TextLine extends StatefulWidget {
   final bool readOnly;
 
   /// Whether the editor has focus. While it doesn't, a tap on a link opens it.
+  ///
+  /// Defaults to true.
   final bool hasFocus;
   final FleatherController controller;
   final FleatherEmbedBuilder embedBuilder;
@@ -35,7 +37,7 @@ class TextLine extends StatefulWidget {
     super.key,
     required this.node,
     required this.readOnly,
-    required this.hasFocus,
+    this.hasFocus = true,
     required this.controller,
     required this.embedBuilder,
     required this.onLaunchUrl,
