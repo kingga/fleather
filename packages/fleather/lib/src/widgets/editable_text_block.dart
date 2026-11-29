@@ -86,6 +86,7 @@ class EditableTextBlock extends StatelessWidget {
             embedBuilder: embedBuilder,
             linkActionPicker: linkActionPicker,
             onLaunchUrl: onLaunchUrl,
+            hasFocus: hasFocus,
             textWidthBasis: textWidthBasis,
           ),
           cursorController: cursorController,

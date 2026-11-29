@@ -22,6 +22,9 @@ class TextLine extends StatefulWidget {
   /// Line of text represented by this widget.
   final LineNode node;
   final bool readOnly;
+
+  /// Whether the editor has focus. While it doesn't, a tap on a link opens it.
+  final bool hasFocus;
   final FleatherController controller;
   final FleatherEmbedBuilder embedBuilder;
   final ValueChanged<String?>? onLaunchUrl;
@@ -32,6 +35,7 @@ class TextLine extends StatefulWidget {
     super.key,
     required this.node,
     required this.readOnly,
+    required this.hasFocus,
     required this.controller,
     required this.embedBuilder,
     required this.onLaunchUrl,
@@ -73,6 +77,9 @@ class _TextLineState extends State<TextLine> {
     // In readOnly mode users can launch links by simply tapping (clicking) on them
     if (widget.readOnly) return true;
 
+    // While the editor is unfocused, a tap opens a link, as in readOnly mode.
+    if (!widget.hasFocus) return true;
+
     // In editing mode it depends on the platform:
 
     // Desktop platforms (macos, linux, windows): only allow Meta(Control)+Click combinations
@@ -101,7 +108,8 @@ class _TextLineState extends State<TextLine> {
   @override
   void didUpdateWidget(covariant TextLine oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.readOnly != widget.readOnly) {
+    if (oldWidget.readOnly != widget.readOnly ||
+        oldWidget.hasFocus != widget.hasFocus) {
       _richTextKey = UniqueKey();
       _linkRecognizers.forEach((key, value) {
         value.dispose();
@@ -193,7 +201,7 @@ class _TextLineState extends State<TextLine> {
       return _linkRecognizers[segment]!;
     }
 
-    if (isDesktop || widget.readOnly) {
+    if (isDesktop || widget.readOnly || !widget.hasFocus) {
       _linkRecognizers[segment] = TapGestureRecognizer()
         ..onTap = () => _tapLink(segment);
     } else {
