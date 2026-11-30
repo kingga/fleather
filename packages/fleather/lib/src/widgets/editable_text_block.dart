@@ -209,7 +209,7 @@ class EditableTextBlock extends StatelessWidget {
             block == ParchmentAttribute.block.checkList)) {
       return marks.width + indentationLevel * marks.levelWidth;
     }
-    var extraIndent = indentationLevel * 16;
+    var extraIndent = indentationLevel * 16 + (marks?.textInset ?? 0);
 
     if (block == ParchmentAttribute.block.quote) {
       return extraIndent + 16.0;
