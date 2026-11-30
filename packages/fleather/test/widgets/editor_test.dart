@@ -1761,6 +1761,54 @@ void main() {
       });
 
       testWidgets(
+          'counts an end of the selection that a scroll parent has taken out of '
+          'view as not in view when not scrollable', (tester) async {
+        final scrollController = ScrollController();
+        addTearDown(scrollController.dispose);
+        final controller = FleatherController(
+          document: ParchmentDocument.fromDelta(
+              Delta()..insert('${'line\n' * 60}end\n')),
+        );
+        await tester.pumpWidget(MaterialApp(
+          home: Material(
+            child: Column(children: [
+              const SizedBox(height: 100),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  child:
+                      FleatherEditor(controller: controller, scrollable: false),
+                ),
+              ),
+            ]),
+          ),
+        ));
+        final renderEditor =
+            tester.state<RawEditorState>(find.byType(RawEditor)).renderEditor;
+        controller.updateSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 4));
+        await tester.pump();
+        expect(renderEditor.selectionStartInViewport.value, isTrue);
+        expect(renderEditor.selectionEndInViewport.value, isTrue);
+
+        scrollController.jumpTo(300);
+        await tester.pump();
+        expect(renderEditor.selectionStartInViewport.value, isFalse);
+        expect(renderEditor.selectionEndInViewport.value, isFalse);
+
+        // From the first line to one that is now on screen.
+        controller.updateSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 5 * 20 + 4));
+        await tester.pump();
+        expect(renderEditor.selectionStartInViewport.value, isFalse);
+        expect(renderEditor.selectionEndInViewport.value, isTrue);
+
+        scrollController.jumpTo(0);
+        await tester.pump();
+        expect(renderEditor.selectionStartInViewport.value, isTrue);
+      });
+
+      testWidgets(
           'shows cursor on screen when not scrollable with scroll parent',
           (tester) async {
         final scrollController = ScrollController();
