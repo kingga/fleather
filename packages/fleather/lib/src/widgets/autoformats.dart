@@ -74,6 +74,9 @@ class AutoFormats {
   /// `true` if there is an active suggestion; `false` otherwise
   bool get hasActiveSuggestion => _activeSuggestion != null;
 
+  /// `true` if the active suggestion is an undo step of its own.
+  bool get isUndoStep => _activeSuggestion?.isUndoStep ?? false;
+
   /// `true` if hasActiveSuggestion and undo delta is not empty;
   /// `false` otherwise
   bool get canUndo => hasActiveSuggestion && _activeSuggestion!.undo.isNotEmpty;
@@ -125,7 +128,13 @@ class AutoFormatResult {
     required this.undo,
     required this.undoPositionCandidate,
     this.undoReplacementTest = defaultUndoReplacement,
+    this.isUndoStep = false,
   });
+
+  /// Whether the history keeps the format apart from the typing that triggered
+  /// it, so that undo takes the format back on its own and returns what was
+  /// typed. Otherwise the two may be undone together.
+  final bool isUndoStep;
 
   /// The [UndoReplacementTest] that triggers this undo of the [AutoFormat]
   final UndoReplacementTest undoReplacementTest;

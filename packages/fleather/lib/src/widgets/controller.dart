@@ -168,10 +168,17 @@ class FleatherController extends ChangeNotifier {
           ),
           source: ChangeSource.local,
         );
+        final typed = document.toDelta();
         final autoFormatPerformed = _autoFormats.run(document, index, data);
         // Only update history when text is being updated
         // We do not want to update it when selection is changed
-        _updateHistory();
+        if (autoFormatPerformed && _autoFormats.isUndoStep) {
+          // Both recorded now, as the throttle would only keep the last.
+          _history.push(typed);
+          _recordNow();
+        } else {
+          _updateHistory();
+        }
         if (autoFormatPerformed && _autoFormats.selection != null) {
           _updateSelectionSilent(_autoFormats.selection!,
               source: ChangeSource.local);
