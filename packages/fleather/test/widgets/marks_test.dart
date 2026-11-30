@@ -87,6 +87,43 @@ void main() {
     expect(leftOf(tester, 'third') - margin, 50);
   });
 
+  testWidgets('Numbers are built by FleatherMarks when asked', (tester) async {
+    final controller = FleatherController(
+      document: ParchmentDocument.fromDelta(Delta()
+        ..insert('first')
+        ..insert('\n', {'block': 'ol'})
+        ..insert('second')
+        ..insert('\n', {'block': 'ol', 'indent': 1})
+        ..insert('third')
+        ..insert('\n', {'block': 'ol'})),
+    );
+    await tester.pumpWidget(FleatherMarks(
+      width: 50,
+      levelWidth: 30,
+      maxIndent: 1,
+      bullet: (level) => const SizedBox(),
+      number: (number) => Text('number $number'),
+      checkbox: ({required checked, required text, required onToggle}) =>
+          const SizedBox(),
+      child: editor(controller),
+    ));
+
+    expect(find.text('number 1'), findsNWidgets(2));
+    expect(find.text('number 2'), findsOneWidget);
+  });
+
+  testWidgets('Numbers keep their default marks without a builder',
+      (tester) async {
+    final controller = FleatherController(
+      document: ParchmentDocument.fromDelta(Delta()
+        ..insert('first')
+        ..insert('\n', {'block': 'ol'})),
+    );
+    await tester.pumpWidget(editorWithMarks(controller));
+
+    expect(find.text('1.'), findsOneWidget);
+  });
+
   testWidgets('Tab does not indent past the maximum indent', (tester) async {
     final controller = listController();
     await tester.pumpWidget(editorWithMarks(controller));
