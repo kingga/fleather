@@ -301,8 +301,18 @@ class RenderEditor extends RenderEditableContainerBox
   ValueListenable<bool> get selectionEndInViewport => _selectionEndInViewport;
   final ValueNotifier<bool> _selectionEndInViewport = ValueNotifier<bool>(true);
 
+  // All of this editor, less what a viewport around it has scrolled out of
+  // view, as one does where the editor leaves scrolling to its parent.
+  Rect get _visibleRegion {
+    final region = Offset.zero & size;
+    final viewport = RenderAbstractViewport.maybeOf(this);
+    if (viewport == null) return region;
+    return region.intersect(MatrixUtils.inverseTransformRect(
+        getTransformTo(viewport), viewport.paintBounds));
+  }
+
   void _updateSelectionExtentsVisibility(Offset effectiveOffset) {
-    final visibleRegion = Offset.zero & size;
+    final visibleRegion = _visibleRegion;
     final startPosition =
         TextPosition(offset: selection.start, affinity: selection.affinity);
     final startOffset = _getOffsetForCaret(startPosition);
