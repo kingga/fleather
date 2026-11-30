@@ -2089,7 +2089,8 @@ class RawEditorState extends EditorState
   /// Handles [ScrollIntent] by scrolling the [Scrollable] inside of
   /// [EditableText].
   void _scroll(ScrollIntent intent) {
-    if (intent.type != ScrollIncrementType.page) {
+    if (intent.type != ScrollIncrementType.page ||
+        !_scrollController.hasClients) {
       return;
     }
 

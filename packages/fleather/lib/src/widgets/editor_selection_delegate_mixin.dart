@@ -28,6 +28,12 @@ mixin RawEditorStateSelectionDelegateMixin on EditorState
   @override
   void bringIntoView(TextPosition position) {
     final localRect = renderEditor.getLocalRectForCaret(position);
+    // An editor that is not scrollable has nothing of its own to scroll: only
+    // whatever scrolls around it can reveal the position.
+    if (!scrollController.hasClients) {
+      renderEditor.showOnScreen(rect: localRect);
+      return;
+    }
     final targetOffset = _getOffsetToRevealCaret(localRect, position);
 
     scrollController.jumpTo(targetOffset.offset);

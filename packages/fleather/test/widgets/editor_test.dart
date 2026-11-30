@@ -1734,6 +1734,33 @@ void main() {
       });
 
       testWidgets(
+          'reveals the cursor through a scroll parent when asked and not '
+          'scrollable', (tester) async {
+        final scrollController = ScrollController();
+        addTearDown(scrollController.dispose);
+        final controller = FleatherController(
+          document: ParchmentDocument.fromDelta(
+              Delta()..insert('${'line\n' * 60}end\n')),
+        );
+        await tester.pumpWidget(MaterialApp(
+          home: Material(
+            child: SingleChildScrollView(
+              controller: scrollController,
+              child: FleatherEditor(controller: controller, scrollable: false),
+            ),
+          ),
+        ));
+        final editor = tester.state<RawEditorState>(find.byType(RawEditor));
+
+        editor.bringIntoView(
+            TextPosition(offset: controller.document.length - 1));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(scrollController.offset, greaterThan(0));
+      });
+
+      testWidgets(
           'shows cursor on screen when not scrollable with scroll parent',
           (tester) async {
         final scrollController = ScrollController();
