@@ -4,6 +4,25 @@ import 'package:fleather/util.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _BoldOnSpace extends AutoFormat {
+  const _BoldOnSpace({required this.isUndoStep});
+
+  final bool isUndoStep;
+
+  @override
+  AutoFormatResult? apply(
+      ParchmentDocument document, int position, String data) {
+    if (data != ' ') return null;
+    final change = Delta()..retain(position, ParchmentAttribute.bold.toJson());
+    document.compose(change, ChangeSource.local);
+    return AutoFormatResult(
+        change: change,
+        undo: Delta(),
+        undoPositionCandidate: 0,
+        isUndoStep: isUndoStep);
+  }
+}
+
 void main() {
   group('$FleatherController', () {
     late FleatherController controller;
@@ -565,6 +584,62 @@ void main() {
             selection: const TextSelection.collapsed(offset: 0));
         expect(controller.document.toDelta(), Delta()..insert(':)\n'));
         expect(controller.selection, const TextSelection.collapsed(offset: 2));
+      });
+
+      /// Types "ab" and a space, which makes "ab" bold.
+      FleatherController typeBold({required bool isUndoStep}) {
+        final controller = FleatherController(
+            autoFormats: AutoFormats(
+                autoFormats: [_BoldOnSpace(isUndoStep: isUndoStep)]));
+        for (final (i, character) in ['a', 'b', ' '].indexed) {
+          controller.replaceText(i, 0, character,
+              selection: TextSelection.collapsed(offset: i + 1));
+        }
+        return controller;
+      }
+
+      final bold = Delta()
+        ..insert('ab', ParchmentAttribute.bold.toJson())
+        ..insert(' \n');
+
+      test('an undo step of its own is undone on its own', () {
+        fakeAsync((async) {
+          final controller = typeBold(isUndoStep: true);
+          expect(controller.document.toDelta(), bold);
+
+          controller.undo();
+          expect(controller.document.toDelta(), Delta()..insert('ab \n'));
+
+          controller.redo();
+          expect(controller.document.toDelta(), bold);
+          async.elapse(throttleDuration);
+        });
+      });
+
+      test('an undo step stays apart from what is typed straight after', () {
+        fakeAsync((async) {
+          final controller = typeBold(isUndoStep: true);
+          controller.replaceText(3, 0, 'c',
+              selection: const TextSelection.collapsed(offset: 4));
+
+          controller.undo();
+          expect(controller.document.toDelta(), bold);
+
+          controller.undo();
+          expect(controller.document.toDelta(), Delta()..insert('ab \n'));
+          async.elapse(throttleDuration);
+        });
+      });
+
+      test('otherwise is undone with what was typed', () {
+        fakeAsync((async) {
+          final controller = typeBold(isUndoStep: false);
+
+          controller.undo();
+
+          expect(controller.document.toDelta(), Delta()..insert('\n'));
+          async.elapse(throttleDuration);
+        });
       });
     });
   });
