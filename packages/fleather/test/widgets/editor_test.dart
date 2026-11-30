@@ -196,13 +196,11 @@ void main() {
         ),
       );
       await tester.pumpWidget(editor);
-      final renderEditor =
-          tester.state<EditorState>(find.byType(RawEditor)).renderEditor;
       scrollController.jumpTo(scrollController.position.maxScrollExtent);
       await tester.pumpAndSettle();
       final checkBox = find.byType(FleatherCheckbox);
       expect(checkBox, findsOneWidget);
-      await tester.tapAt(tester.getCenter(checkBox) + renderEditor.paintOffset);
+      await tester.tapAt(tester.getCenter(checkBox));
       await tester.pumpAndSettle();
       tester.binding.scheduleWarmUpFrame();
       await tester.pumpAndSettle();

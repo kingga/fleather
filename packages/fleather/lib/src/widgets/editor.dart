@@ -1763,7 +1763,6 @@ class RawEditorState extends EditorState
     if (widget.scrollable) {
       child = Scrollable(
         key: _scrollableKey,
-        excludeFromSemantics: true,
         controller: _scrollController,
         axisDirection: AxisDirection.down,
         scrollBehavior: ScrollConfiguration.of(context).copyWith(
