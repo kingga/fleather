@@ -147,6 +147,7 @@ class _TextLineState extends State<TextLine> {
       textStyle: text.style!,
       textAlign: textAlign,
       strutStyle: strutStyle,
+      textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.maybeLocaleOf(context),
       child: RichText(
         key: _richTextKey,

@@ -1808,6 +1808,33 @@ void main() {
         expect(renderEditor.selectionStartInViewport.value, isTrue);
       });
 
+      testWidgets('measures a line at the text size it is drawn at',
+          (tester) async {
+        final controller = FleatherController(
+          document: ParchmentDocument.fromDelta(Delta()..insert('line\n')),
+        );
+        Future<double> lineHeight(double scale) async {
+          await tester.pumpWidget(MaterialApp(
+            home: Material(
+              child: Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: FleatherEditor(controller: controller),
+                ),
+              ),
+            ),
+          ));
+          return tester
+              .state<RawEditorState>(find.byType(RawEditor))
+              .renderEditor
+              .preferredLineHeight(const TextPosition(offset: 0));
+        }
+
+        final once = await lineHeight(1);
+        expect(await lineHeight(3), closeTo(once * 3, 3));
+      });
+
       testWidgets(
           'shows cursor on screen when not scrollable with scroll parent',
           (tester) async {
