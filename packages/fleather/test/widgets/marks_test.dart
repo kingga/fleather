@@ -200,6 +200,42 @@ void main() {
     });
   });
 
+  testWidgets('FleatherMarks insets the lines that have no list mark',
+      (tester) async {
+    final controller = FleatherController(
+      document: ParchmentDocument.fromDelta(Delta()
+        ..insert('title')
+        ..insert('\n', {'heading': 1})
+        ..insert('plain\nitem')
+        ..insert('\n', {'block': 'cl'})
+        ..insert('quoted')
+        ..insert('\n', {'block': 'quote'})),
+    );
+
+    Widget inset(double textInset) => FleatherMarks(
+          width: 50,
+          levelWidth: 30,
+          maxIndent: 1,
+          textInset: textInset,
+          bullet: (level) => const SizedBox(),
+          checkbox: ({required checked, required text, required onToggle}) =>
+              const SizedBox(),
+          child: editor(controller),
+        );
+
+    await tester.pumpWidget(inset(0));
+    final before = {
+      for (final line in ['title', 'plain', 'item', 'quoted'])
+        line: leftOf(tester, line),
+    };
+    await tester.pumpWidget(inset(12));
+
+    expect(leftOf(tester, 'title'), before['title']! + 12);
+    expect(leftOf(tester, 'plain'), before['plain']! + 12);
+    expect(leftOf(tester, 'quoted'), before['quoted']! + 12);
+    expect(leftOf(tester, 'item'), before['item']);
+  });
+
   testWidgets('Tab does not indent past the maximum indent', (tester) async {
     final controller = listController();
     await tester.pumpWidget(editorWithMarks(controller));

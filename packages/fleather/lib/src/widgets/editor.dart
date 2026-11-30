@@ -25,6 +25,7 @@ import 'editor_semantics.dart';
 import 'history.dart';
 import 'keyboard_listener.dart';
 import 'link.dart';
+import 'marks.dart';
 import 'shortcuts.dart';
 import 'system_context_menu.dart';
 import 'text_line.dart';
@@ -1936,7 +1937,8 @@ class RawEditorState extends EditorState
           textDirection: getDirectionOfNode(node),
           child: EditableTextLine(
             node: node,
-            indentWidth: _getIndentForLine(node),
+            indentWidth: _getIndentForLine(node) +
+                (FleatherMarks.maybeOf(context)?.textInset ?? 0),
             spacing: _getSpacingForLine(node, _themeData),
             cursorController: _cursorController,
             selection: widget.controller.selection,
