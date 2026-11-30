@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations;
 import 'package:fleather/fleather.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide SystemContextMenu;
@@ -28,7 +29,8 @@ class SystemContextMenu extends StatefulWidget {
       anchor: Rect.fromPoints(anchors.primaryAnchor,
           anchors.secondaryAnchor ?? anchors.primaryAnchor),
       items: items ?? getDefaultItems(editorState),
-      onSystemHide: editorState.hideToolbar,
+      // Only the menu has gone: the selection, and so its handles, remain.
+      onSystemHide: () => editorState.hideToolbar(false),
     );
   }
 
@@ -77,12 +79,30 @@ class SystemContextMenu extends StatefulWidget {
       if (editorState.copyEnabled) const IOSSystemContextMenuItemCopy(),
       if (editorState.cutEnabled) const IOSSystemContextMenuItemCut(),
       if (editorState.pasteEnabled) const IOSSystemContextMenuItemPaste(),
-      if (editorState.selectAllEnabled)
-        const IOSSystemContextMenuItemSelectAll(),
+      if (editorState.selectAllEnabled) _selectAll(editorState),
       if (editorState.lookUpEnabled) const IOSSystemContextMenuItemLookUp(),
       if (editorState.searchWebEnabled)
         const IOSSystemContextMenuItemSearchWeb(),
     ];
+  }
+
+  static final _selectAllActions = Expando<VoidCallback>();
+
+  /// The system's own Select All also takes the line break that closes the
+  /// document, which a selection cannot include, and setting the selection back
+  /// leaves the platform with a collapsed cursor. So the editor selects.
+  static IOSSystemContextMenuItem _selectAll(EditorState editorState) {
+    final context = editorState.context;
+    return IOSSystemContextMenuItemCustom(
+      title: Localizations.of<CupertinoLocalizations>(
+                  context, CupertinoLocalizations)
+              ?.selectAllButtonLabel ??
+          WidgetsLocalizations.of(context).selectAllButtonLabel,
+      // Items with the same action are equal, so a rebuild leaves the menu
+      // on screen as it is.
+      onPressed: _selectAllActions[editorState] ??=
+          () => editorState.selectAll(SelectionChangedCause.toolbar),
+    );
   }
 
   @override
