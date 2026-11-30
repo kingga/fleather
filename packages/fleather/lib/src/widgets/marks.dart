@@ -33,6 +33,7 @@ class FleatherMarks extends InheritedWidget {
     required this.bullet,
     required this.checkbox,
     this.number,
+    this.checklistLineHeight = 0,
     required super.child,
   });
 
@@ -48,6 +49,14 @@ class FleatherMarks extends InheritedWidget {
   ///
   /// Other ways of indenting, such as the toolbar buttons, are not limited.
   final int maxIndent;
+
+  /// The least height of a checklist line, its spacing included.
+  ///
+  /// A shorter line is padded equally above and below to reach it. When this is
+  /// more than 0, a tap anywhere down a checklist line, level with the room for
+  /// its mark, goes to its checkbox, which can so be a larger tap target than
+  /// the line of text beside it.
+  final double checklistLineHeight;
 
   /// Builds the mark of a bulleted line at indent [level].
   final Widget Function(int level) bullet;
@@ -81,6 +90,7 @@ class FleatherMarks extends InheritedWidget {
       width != oldWidget.width ||
       levelWidth != oldWidget.levelWidth ||
       maxIndent != oldWidget.maxIndent ||
+      checklistLineHeight != oldWidget.checklistLineHeight ||
       bullet != oldWidget.bullet ||
       number != oldWidget.number ||
       checkbox != oldWidget.checkbox;

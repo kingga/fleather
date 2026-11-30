@@ -26,6 +26,11 @@ class EditableTextLine extends RenderObjectWidget {
   /// Space above and below [body] of this text line.
   final VerticalSpacing spacing;
 
+  /// The least height of this line, [spacing] included. A shorter line is padded
+  /// equally above and below, and then [leading] takes taps over its whole
+  /// height. 0 for none.
+  final double minHeight;
+
   final CursorController cursorController;
   final TextSelection selection;
   final Color selectionColor;
@@ -47,6 +52,7 @@ class EditableTextLine extends RenderObjectWidget {
     this.leading,
     this.indentWidth = 0.0,
     this.spacing = const VerticalSpacing(),
+    this.minHeight = 0.0,
   });
 
   EdgeInsetsGeometry get _padding => EdgeInsetsDirectional.only(
@@ -72,7 +78,7 @@ class EditableTextLine extends RenderObjectWidget {
       hasFocus: hasFocus,
       devicePixelRatio: devicePixelRatio,
       inlineCodeTheme: theme.inlineCode,
-    );
+    )..minHeight = minHeight;
   }
 
   @override
@@ -81,6 +87,7 @@ class EditableTextLine extends RenderObjectWidget {
     final theme = FleatherTheme.of(context)!;
     renderObject.node = node;
     renderObject.padding = _padding;
+    renderObject.minHeight = minHeight;
     renderObject.textDirection = Directionality.of(context);
     renderObject.cursorController = cursorController;
     renderObject.selection = selection;

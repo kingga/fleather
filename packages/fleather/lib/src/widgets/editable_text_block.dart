@@ -80,6 +80,10 @@ class EditableTextBlock extends StatelessWidget {
           spacing: _getSpacingForLine(line, index, count, theme),
           leading: leadingWidgets?[index],
           indentWidth: _getIndentWidth(line, marks),
+          minHeight: node.style.get(ParchmentAttribute.block) ==
+                  ParchmentAttribute.block.checkList
+              ? marks?.checklistLineHeight ?? 0
+              : 0,
           devicePixelRatio: MediaQuery.of(context).devicePixelRatio,
           body: TextLine(
             node: line,
