@@ -418,6 +418,68 @@ void main() {
       expect(find.byType(SystemContextMenu), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+    Future<EditorSandBox> pumpSystemMenu(WidgetTester tester) async {
+      prepareClipboard();
+      final editor = EditorSandBox(
+        tester: tester,
+        document: ParchmentDocument.fromDelta(Delta()..insert('Some words\n')),
+        autofocus: true,
+        appBuilder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(supportsShowingSystemContextMenu: true),
+          child: child!,
+        ),
+      );
+      await editor.pump();
+      await tester.longPress(find.byType(FleatherEditor));
+      await tester.pumpAndSettle();
+      return editor;
+    }
+
+    testWidgets('Select All in the system context menu is made by the editor',
+        (tester) async {
+      final editor = await pumpSystemMenu(tester);
+      final menu = tester.widget<SystemContextMenu>(
+        find.byType(SystemContextMenu),
+      );
+
+      // The platform's own would take the closing line break too, which a
+      // selection cannot include.
+      expect(
+          menu.items.whereType<IOSSystemContextMenuItemSelectAll>(), isEmpty);
+      final selectAll =
+          menu.items.whereType<IOSSystemContextMenuItemCustom>().single;
+      expect(selectAll.title, 'Select All');
+
+      // An equal list leaves the menu on screen as it is.
+      final state = tester.state(find.byType(RawEditor)) as EditorState;
+      expect(SystemContextMenu.getDefaultItems(state), menu.items);
+
+      selectAll.onPressed();
+      await tester.pumpAndSettle();
+
+      expect(editor.controller.selection,
+          const TextSelection(baseOffset: 0, extentOffset: 10));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('A system context menu that hides leaves the selection handles',
+        (tester) async {
+      final editor = await pumpSystemMenu(tester);
+      SystemContextMenu menu() => tester.widget(find.byType(SystemContextMenu));
+      menu()
+          .items
+          .whereType<IOSSystemContextMenuItemCustom>()
+          .single
+          .onPressed();
+      await tester.pumpAndSettle();
+
+      menu().onSystemHide!();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SystemContextMenu), findsNothing);
+      expect(editor.findSelectionHandles(), findsNWidgets(2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets(
         'Does not use system context menu on iOS when editor is read-only',
         (tester) async {
