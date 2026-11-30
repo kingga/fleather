@@ -13,9 +13,10 @@ import 'package:flutter/widgets.dart';
 ///   bullet: (level) => Center(child: Text(level.isEven ? '-' : '+')),
 ///   checkbox: ({required checked, required text, required onToggle}) =>
 ///       Semantics(
-///     label: text,
 ///     checked: checked,
+///     onTap: onToggle,
 ///     child: GestureDetector(
+///       excludeFromSemantics: true,
 ///       onTap: onToggle,
 ///       child: Center(child: Text(checked ? '[x]' : '[ ]')),
 ///     ),
@@ -53,8 +54,11 @@ class FleatherMarks extends InheritedWidget {
   /// Builds the mark of a checklist line.
   ///
   /// `checked` is whether the line is ticked and `text` is its plain text without
-  /// trailing white space, for example to label the mark for screen readers.
-  /// `onToggle` ticks or unticks the line, and is null in a read-only editor.
+  /// trailing white space. `onToggle` ticks or unticks the line, and is null in
+  /// a read-only editor.
+  ///
+  /// A screen reader hears the mark's semantics together with the line's text, so
+  /// a mark needs no label of its own.
   final Widget Function({
     required bool checked,
     required String text,

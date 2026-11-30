@@ -203,7 +203,27 @@ class RenderEditableTextLine extends RenderEditableBox {
   LineNode get node => _node;
   LineNode _node;
 
+  late int _headingLevel = _headingLevelOf(_node);
+
+  static int _headingLevelOf(LineNode node) =>
+      node.style.get(ParchmentAttribute.heading)?.value ?? 0;
+
+  // One node for each line, so that a checkbox is read with its line's text.
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config
+      ..isSemanticBoundary = true
+      ..headingLevel = _headingLevel;
+  }
+
   set node(LineNode value) {
+    // A line's style changes in place, so compare before the nodes.
+    final headingLevel = _headingLevelOf(value);
+    if (headingLevel != _headingLevel) {
+      _headingLevel = headingLevel;
+      markNeedsSemanticsUpdate();
+    }
     if (_node == value) {
       return;
     }

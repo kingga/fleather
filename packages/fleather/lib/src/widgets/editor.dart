@@ -21,6 +21,7 @@ import 'editable_text_block.dart';
 import 'editable_text_line.dart';
 import 'editor_input_client_mixin.dart';
 import 'editor_selection_delegate_mixin.dart';
+import 'editor_semantics.dart';
 import 'history.dart';
 import 'keyboard_listener.dart';
 import 'link.dart';
@@ -925,7 +926,7 @@ class RawEditorState extends EditorState
         TickerProviderStateMixin<RawEditor>,
         RawEditorStateTextInputClientMixin,
         RawEditorStateSelectionDelegateMixin
-    implements TextSelectionDelegate {
+    implements TextSelectionDelegate, EditorSemanticsDelegate {
   final GlobalKey _editorKey = GlobalKey();
   final GlobalKey _scrollableKey = GlobalKey();
 
@@ -1009,6 +1010,87 @@ class RawEditorState extends EditorState
       effectiveFocusNode.requestFocus();
     }
   }
+
+  Widget _withSemantics(Widget editor) => EditorSemantics(
+        document: widget.controller.document,
+        selection: widget.controller.selection,
+        hasFocus: _hasFocus,
+        readOnly: widget.readOnly,
+        enableInteractiveSelection: widget.enableInteractiveSelection,
+        textDirection: _textDirection,
+        delegate: this,
+        child: editor,
+      );
+
+  @override
+  void semanticsFocus() => effectiveFocusNode.requestFocus();
+
+  @override
+  void semanticsActivate() => requestKeyboard();
+
+  @override
+  void semanticsSetSelection(TextSelection selection) {
+    // The cursor can't go after the final line break.
+    final end = widget.controller.document.length - 1;
+    _handleSelectionChanged(
+        selection.copyWith(
+          baseOffset: selection.baseOffset.clamp(0, end),
+          extentOffset: selection.extentOffset.clamp(0, end),
+        ),
+        SelectionChangedCause.keyboard);
+  }
+
+  @override
+  void semanticsSetText(String text) {
+    final oldText = widget.controller.document.toPlainText();
+    final newText = text.endsWith('\n') ? text : '$text\n';
+    if (newText == oldText) return;
+
+    // Replace only what differs, so that the formatting around it stays.
+    final shorter = math.min(oldText.length, newText.length);
+    var start = 0;
+    while (start < shorter &&
+        oldText.codeUnitAt(start) == newText.codeUnitAt(start)) {
+      start++;
+    }
+    var end = 0;
+    while (end < shorter - start &&
+        oldText.codeUnitAt(oldText.length - 1 - end) ==
+            newText.codeUnitAt(newText.length - 1 - end)) {
+      end++;
+    }
+    final inserted = newText.substring(start, newText.length - end);
+    userUpdateTextEditingValue(
+        TextEditingValue(
+          text: newText,
+          selection: TextSelection.collapsed(offset: start + inserted.length),
+        ),
+        SelectionChangedCause.keyboard);
+  }
+
+  @override
+  void semanticsMoveCursor({
+    required bool forward,
+    required bool byWord,
+    required bool extendSelection,
+  }) {
+    Actions.invoke(
+        effectiveFocusNode.context!,
+        byWord
+            ? ExtendSelectionToNextWordBoundaryIntent(
+                forward: forward, collapseSelection: !extendSelection)
+            : ExtendSelectionByCharacterIntent(
+                forward: forward, collapseSelection: !extendSelection));
+  }
+
+  @override
+  void semanticsCopy() => copySelection(SelectionChangedCause.keyboard);
+
+  @override
+  void semanticsCut() => cutSelection(SelectionChangedCause.keyboard);
+
+  @override
+  void semanticsPaste() => pasteText(SelectionChangedCause.keyboard);
 
   /// Shows the selection toolbar at the location of the current cursor.
   ///
@@ -1772,29 +1854,31 @@ class RawEditorState extends EditorState
         physics: widget.scrollPhysics,
         viewportBuilder: (context, offset) => CompositedTransformTarget(
           link: _toolbarLayerLink,
-          child: _Editor(
-            key: _editorKey,
-            offset: offset,
-            document: widget.controller.document,
-            selection: widget.controller.selection,
-            hasFocus: _hasFocus,
-            textDirection: _textDirection,
-            startHandleLayerLink: _startHandleLayerLink,
-            endHandleLayerLink: _endHandleLayerLink,
-            onSelectionChanged: _handleSelectionChanged,
-            padding: widget.padding,
-            maxContentWidth: widget.maxContentWidth,
-            cursorController: _cursorController,
-            textWidthBasis: _textWidthBasis,
-            children: _buildChildren(context),
+          child: _withSemantics(
+            _Editor(
+              key: _editorKey,
+              offset: offset,
+              document: widget.controller.document,
+              selection: widget.controller.selection,
+              hasFocus: _hasFocus,
+              textDirection: _textDirection,
+              startHandleLayerLink: _startHandleLayerLink,
+              endHandleLayerLink: _endHandleLayerLink,
+              onSelectionChanged: _handleSelectionChanged,
+              padding: widget.padding,
+              maxContentWidth: widget.maxContentWidth,
+              cursorController: _cursorController,
+              textWidthBasis: _textWidthBasis,
+              children: _buildChildren(context),
+            ),
           ),
         ),
       );
     } else {
       child = CompositedTransformTarget(
         link: _toolbarLayerLink,
-        child: Semantics(
-          child: _Editor(
+        child: _withSemantics(
+          _Editor(
             key: _editorKey,
             offset: ViewportOffset.zero(),
             document: widget.controller.document,
@@ -1830,6 +1914,8 @@ class RawEditorState extends EditorState
           actions: _actions,
           child: Focus(
             focusNode: effectiveFocusNode,
+            // The editor's own text field semantics describe focus.
+            includeSemantics: false,
             child: FleatherKeyboardListener(
               child: ConstrainedBox(
                 constraints: constraints,
