@@ -182,6 +182,10 @@ class HistoryStack {
     // if change is a change in format, selection must cover the rest of the
     // change
     if (lastOp.isRetain && lastOp.attributes != null) {
+      // A change of text as well as format leaves the cursor after the text:
+      // selecting it all would let the next character typed replace it.
+      final edit = _endOfTextEdit(changeDelta);
+      if (edit != null) return TextSelection.collapsed(offset: edit);
       extentOffset = changeDelta.textLength;
     }
     // if change is an insertion, cursor is set at the end of the insertion
@@ -190,6 +194,18 @@ class HistoryStack {
       extentOffset = baseOffset;
     }
     return TextSelection(baseOffset: baseOffset, extentOffset: extentOffset);
+  }
+
+  /// Where the last text [change] inserts or deletes ends, in the changed text;
+  /// null if it only formats.
+  static int? _endOfTextEdit(Delta change) {
+    int? end;
+    var offset = 0;
+    for (final op in change.toList()) {
+      if (!op.isDelete) offset += op.length;
+      if (!op.isRetain) end = offset;
+    }
+    return end;
   }
 }
 

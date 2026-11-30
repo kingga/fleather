@@ -48,6 +48,37 @@ void main() {
       var act = stack.undo();
       expect(act, Delta()..retain(5, {'b': null}));
     });
+
+    test('a change of format alone selects what it covers', () {
+      final change = Delta()
+        ..retain(4)
+        ..retain(5, {'b': true});
+
+      expect(HistoryStack.selectionFromDelta(change),
+          const TextSelection(baseOffset: 4, extentOffset: 9));
+    });
+
+    test('text inserted along with a format leaves the cursor after it', () {
+      final change = Delta()
+        ..retain(4)
+        ..insert('ab')
+        ..retain(5)
+        ..retain(1, {'b': null});
+
+      expect(HistoryStack.selectionFromDelta(change),
+          const TextSelection.collapsed(offset: 6));
+    });
+
+    test('text deleted along with a format leaves the cursor in its place', () {
+      final change = Delta()
+        ..retain(4)
+        ..delete(2)
+        ..retain(5)
+        ..retain(1, {'b': true});
+
+      expect(HistoryStack.selectionFromDelta(change),
+          const TextSelection.collapsed(offset: 4));
+    });
   });
 
   group('History widget', () {
