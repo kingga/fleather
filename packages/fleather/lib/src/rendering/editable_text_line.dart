@@ -56,6 +56,15 @@ class RenderEditableTextLine extends RenderEditableBox {
     markNeedsLayout();
   }
 
+  double _minHeight = 0;
+
+  /// See [EditableTextLine.minHeight].
+  set minHeight(double value) {
+    if (_minHeight == value) return;
+    _minHeight = value;
+    markNeedsLayout();
+  }
+
   // Start selection implementation
 
   List<TextBox>? _selectionRects;
@@ -627,11 +636,13 @@ class RenderEditableTextLine extends RenderEditableBox {
     final horizontalPadding = _resolvedPadding!.left + _resolvedPadding!.right;
     final verticalPadding = _resolvedPadding!.top + _resolvedPadding!.bottom;
     if (body != null) {
-      return body!
-              .getMinIntrinsicHeight(math.max(0.0, width - horizontalPadding)) +
-          verticalPadding;
+      return math.max(
+          _minHeight,
+          body!.getMinIntrinsicHeight(
+                  math.max(0.0, width - horizontalPadding)) +
+              verticalPadding);
     }
-    return verticalPadding;
+    return math.max(_minHeight, verticalPadding);
   }
 
   @override
@@ -640,11 +651,13 @@ class RenderEditableTextLine extends RenderEditableBox {
     final horizontalPadding = _resolvedPadding!.left + _resolvedPadding!.right;
     final verticalPadding = _resolvedPadding!.top + _resolvedPadding!.bottom;
     if (body != null) {
-      return body!
-              .getMaxIntrinsicHeight(math.max(0.0, width - horizontalPadding)) +
-          verticalPadding;
+      return math.max(
+          _minHeight,
+          body!.getMaxIntrinsicHeight(
+                  math.max(0.0, width - horizontalPadding)) +
+              verticalPadding);
     }
-    return verticalPadding;
+    return math.max(_minHeight, verticalPadding);
   }
 
   @override
@@ -677,9 +690,13 @@ class RenderEditableTextLine extends RenderEditableBox {
         : _resolvedPadding!.right;
 
     body!.layout(innerConstraints, parentUsesSize: true);
+    final height =
+        _resolvedPadding!.top + body!.size.height + _resolvedPadding!.bottom;
+    // What it takes to reach the least height, half of it above the text.
+    final spare = math.max(0.0, _minHeight - height);
+    final top = _resolvedPadding!.top + spare / 2;
     final bodyParentData = body!.parentData as BoxParentData;
-    bodyParentData.offset =
-        Offset(_resolvedPadding!.left, _resolvedPadding!.top);
+    bodyParentData.offset = Offset(_resolvedPadding!.left, top);
 
     if (leading != null) {
       final leadingConstraints = innerConstraints.copyWith(
@@ -690,12 +707,12 @@ class RenderEditableTextLine extends RenderEditableBox {
       final parentData = leading!.parentData as BoxParentData;
       final dxOffset =
           textDirection == TextDirection.rtl ? body!.size.width : 0.0;
-      parentData.offset = Offset(dxOffset, _resolvedPadding!.top);
+      parentData.offset = Offset(dxOffset, top);
     }
 
     size = constraints.constrain(Size(
       _resolvedPadding!.left + body!.size.width + _resolvedPadding!.right,
-      _resolvedPadding!.top + body!.size.height + _resolvedPadding!.bottom,
+      height + spare,
     ));
 
     _computeCaretPrototype();
@@ -819,9 +836,14 @@ class RenderEditableTextLine extends RenderEditableBox {
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     if (leading != null) {
       final childParentData = leading!.parentData as BoxParentData;
+      // With a least height, the whole height of the line is the leading's.
+      final top = childParentData.offset.dy;
       final isHit = result.addWithPaintOffset(
         offset: childParentData.offset,
-        position: position,
+        position: _minHeight > 0 && size.contains(position)
+            ? Offset(position.dx,
+                clampDouble(position.dy, top, top + leading!.size.height - 1))
+            : position,
         hitTest: (result, transformed) =>
             leading!.hitTest(result, position: transformed),
       );
