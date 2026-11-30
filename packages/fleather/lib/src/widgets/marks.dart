@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// Replaces the bullets and checkboxes in front of list lines, and sets the
-/// room given to list marks.
+/// Replaces the bullets, numbers and checkboxes in front of list lines, and
+/// sets the room given to list marks.
 ///
 /// Place it above the editor. Without it the default marks and widths are used.
 ///
@@ -32,6 +32,7 @@ class FleatherMarks extends InheritedWidget {
     required this.maxIndent,
     required this.bullet,
     required this.checkbox,
+    this.number,
     required super.child,
   });
 
@@ -50,6 +51,10 @@ class FleatherMarks extends InheritedWidget {
 
   /// Builds the mark of a bulleted line at indent [level].
   final Widget Function(int level) bullet;
+
+  /// Builds the mark of a numbered line, `number` being its place in its list
+  /// counting from 1. If null, the default numbers are used.
+  final Widget Function(int number)? number;
 
   /// Builds the mark of a checklist line.
   ///
@@ -77,5 +82,6 @@ class FleatherMarks extends InheritedWidget {
       levelWidth != oldWidget.levelWidth ||
       maxIndent != oldWidget.maxIndent ||
       bullet != oldWidget.bullet ||
+      number != oldWidget.number ||
       checkbox != oldWidget.checkbox;
 }

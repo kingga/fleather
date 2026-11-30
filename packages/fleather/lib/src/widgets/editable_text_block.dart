@@ -180,13 +180,14 @@ class EditableTextBlock extends StatelessWidget {
         }
       }
 
-      leadingWidgets.add(_NumberPoint(
-        number: currentIndex + 1,
-        style: theme.lists.style,
-        width: marks?.width ?? 32.0,
-        padding: 8.0,
-        strutStyle: theme.strutStyle,
-      ));
+      leadingWidgets.add(marks?.number?.call(currentIndex + 1) ??
+          _NumberPoint(
+            number: currentIndex + 1,
+            style: theme.lists.style,
+            width: marks?.width ?? 32.0,
+            padding: 8.0,
+            strutStyle: theme.strutStyle,
+          ));
       levelsIndexes[currentLevel] = currentIndex;
       lastLevel = currentLevel;
     }
